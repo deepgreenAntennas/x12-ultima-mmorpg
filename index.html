@@ -1,0 +1,1293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>X12: Neon Shadows MMORPG - Playable Version</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:ital,wght@0,100..900;1,100..900&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0A0014 0%, #050920 100%);
+            color: #00FFFF;
+            font-family: 'Exo 2', sans-serif;
+            min-height: 100vh;
+            overflow: hidden;
+            position: relative;
+            user-select: none;
+        }
+        
+        /* Grid background */
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(0, 255, 255, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 255, 255, 0.05) 1px, transparent 1px);
+            background-size: 30px 30px;
+            z-index: -1;
+        }
+        
+        .game-container {
+            display: flex;
+            height: 100vh;
+            padding: 10px;
+            gap: 10px;
+        }
+        
+        /* Left Panel - Character & Stats */
+        .left-panel {
+            width: 300px;
+            background: rgba(16, 32, 64, 0.7);
+            border: 1px solid #00FFFF;
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.3);
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        /* Center Panel - Game World */
+        .center-panel {
+            flex: 1;
+            background: rgba(16, 32, 64, 0.7);
+            border: 1px solid #00FFFF;
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        /* Right Panel - Chat & Quests */
+        .right-panel {
+            width: 300px;
+            background: rgba(16, 32, 64, 0.7);
+            border: 1px solid #00FFFF;
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.3);
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .panel-header {
+            font-family: 'Orbitron', monospace;
+            font-size: 18px;
+            font-weight: 700;
+            color: #FF00FF;
+            text-shadow: 0 0 10px #FF00FF;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #00FFFF;
+            margin-bottom: 10px;
+        }
+        
+        .character-card {
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid #00FFFF;
+            padding: 15px;
+            border-radius: 5px;
+        }
+        
+        .character-name {
+            font-family: 'Orbitron', monospace;
+            font-size: 20px;
+            color: #FF00FF;
+            text-shadow: 0 0 5px #FF00FF;
+            margin-bottom: 10px;
+        }
+        
+        .character-image {
+            width: 100%;
+            height: 150px;
+            background: linear-gradient(45deg, #0A0014, #1a0030);
+            border: 1px solid #00FFFF;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 60px;
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        
+        .stat {
+            background: rgba(0, 255, 255, 0.1);
+            padding: 8px;
+            border-radius: 3px;
+            font-size: 14px;
+        }
+        
+        .stat-value {
+            float: right;
+            color: #39FF14;
+        }
+        
+        .progress-bar {
+            height: 8px;
+            background: rgba(0, 255, 255, 0.2);
+            border-radius: 4px;
+            margin-top: 5px;
+            overflow: hidden;
+        }
+        
+        .progress {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+        
+        .health-progress {
+            background: linear-gradient(90deg, #FF00FF, #00FFFF);
+        }
+        
+        .energy-progress {
+            background: linear-gradient(90deg, #39FF14, #00FFFF);
+        }
+        
+        .xp-progress {
+            background: linear-gradient(90deg, #FFAA00, #FF00FF);
+        }
+        
+        .skills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .skill {
+            background: rgba(0, 255, 255, 0.1);
+            padding: 5px 10px;
+            border-radius: 3px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .skill:hover {
+            background: rgba(0, 255, 255, 0.3);
+            transform: scale(1.05);
+        }
+        
+        .skill.active {
+            background: rgba(255, 0, 255, 0.3);
+            box-shadow: 0 0 10px #FF00FF;
+        }
+        
+        /* Game World */
+        #game-world {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            background: linear-gradient(180deg, #050920 0%, #0A0014 100%);
+            overflow: hidden;
+        }
+        
+        .map-grid {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(0, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+        }
+        
+        .player {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #FF00FF;
+            box-shadow: 0 0 15px #FF00FF;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-weight: bold;
+            z-index: 10;
+            transition: all 0.1s ease;
+        }
+        
+        .npc {
+            position: absolute;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            background: #00FFFF;
+            box-shadow: 0 0 10px #00FFFF;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 12px;
+            z-index: 5;
+            cursor: pointer;
+        }
+        
+        .npc.quest-giver {
+            background: #39FF14;
+            box-shadow: 0 0 10px #39FF14;
+            animation: pulse 2s infinite;
+        }
+        
+        .enemy {
+            position: absolute;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            background: #FF5E00;
+            box-shadow: 0 0 10px #FF5E00;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 12px;
+            z-index: 5;
+            cursor: pointer;
+        }
+        
+        .enemy.aggressive {
+            animation: shake 0.5s infinite;
+        }
+        
+        .building {
+            position: absolute;
+            background: rgba(16, 32, 64, 0.8);
+            border: 1px solid #00FFFF;
+            box-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #00FFFF;
+            font-size: 12px;
+            z-index: 2;
+            cursor: pointer;
+        }
+        
+        .power-node {
+            position: absolute;
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            background: #9D00FF;
+            box-shadow: 0 0 15px #9D00FF;
+            z-index: 4;
+            cursor: pointer;
+        }
+        
+        .power-node.active {
+            background: #39FF14;
+            box-shadow: 0 0 20px #39FF14;
+            animation: pulse 1s infinite;
+        }
+        
+        .chat-container {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid #00FFFF;
+            border-radius: 5px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+        
+        .chat-input {
+            background: rgba(0, 255, 255, 0.1);
+            border: 1px solid #00FFFF;
+            color: #00FFFF;
+            padding: 8px;
+            border-radius: 3px;
+            font-family: 'Exo 2', sans-serif;
+        }
+        
+        .quest-log {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid #00FFFF;
+            border-radius: 5px;
+            padding: 10px;
+            overflow-y: auto;
+        }
+        
+        .quest {
+            background: rgba(0, 255, 255, 0.1);
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 3px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .quest:hover {
+            background: rgba(0, 255, 255, 0.2);
+        }
+        
+        .quest.active {
+            background: rgba(255, 0, 255, 0.2);
+            border: 1px solid #FF00FF;
+        }
+        
+        .quest-title {
+            color: #FF00FF;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .quest-completed {
+            text-decoration: line-through;
+            opacity: 0.7;
+        }
+        
+        .controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .control-btn {
+            padding: 10px;
+            background: rgba(0, 255, 255, 0.1);
+            border: 1px solid #00FFFF;
+            color: #00FFFF;
+            font-family: 'Exo 2', sans-serif;
+            cursor: pointer;
+            border-radius: 3px;
+            text-align: center;
+            transition: all 0.2s;
+        }
+        
+        .control-btn:hover {
+            background: rgba(0, 255, 255, 0.3);
+            transform: scale(1.05);
+        }
+        
+        .control-btn:active {
+            transform: scale(0.95);
+        }
+        
+        .control-btn.active {
+            background: rgba(255, 0, 255, 0.3);
+            box-shadow: 0 0 10px #FF00FF;
+        }
+        
+        .modal {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(16, 32, 64, 0.95);
+            border: 2px solid #FF00FF;
+            box-shadow: 0 0 30px #FF00FF;
+            padding: 20px;
+            border-radius: 10px;
+            z-index: 100;
+            width: 400px;
+            display: none;
+        }
+        
+        .modal-header {
+            font-family: 'Orbitron', monospace;
+            font-size: 20px;
+            color: #FF00FF;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        
+        .modal-content {
+            margin-bottom: 20px;
+        }
+        
+        .modal-actions {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+        }
+        
+        .combat-ui {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid #FF5E00;
+            padding: 15px;
+            border-radius: 10px;
+            display: none;
+            z-index: 50;
+        }
+        
+        .enemy-health {
+            width: 200px;
+            height: 10px;
+            background: #333;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            overflow: hidden;
+        }
+        
+        .enemy-health-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #FF5E00, #FF00FF);
+            width: 100%;
+            transition: width 0.3s;
+        }
+        
+        .combat-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .action-btn {
+            padding: 8px 15px;
+            background: rgba(255, 94, 0, 0.3);
+            border: 1px solid #FF5E00;
+            color: #FF5E00;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        
+        .action-btn:hover {
+            background: rgba(255, 94, 0, 0.5);
+        }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(16, 32, 64, 0.9);
+            border: 1px solid #FF00FF;
+            padding: 15px;
+            border-radius: 5px;
+            box-shadow: 0 0 15px #FF00FF;
+            z-index: 100;
+            animation: slideIn 0.5s ease;
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.1); opacity: 0.8; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-2px); }
+            50% { transform: translateX(2px); }
+            75% { transform: translateX(-2px); }
+            100% { transform: translateX(0); }
+        }
+        
+        /* Mobile responsiveness */
+        @media (max-width: 1200px) {
+            .game-container {
+                flex-direction: column;
+                height: auto;
+            }
+            
+            .left-panel, .right-panel {
+                width: 100%;
+                height: 250px;
+            }
+            
+            .center-panel {
+                height: 500px;
+            }
+        }
+        
+        /* Movement keys helper */
+        .movement-keys {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <!-- Left Panel - Character & Stats -->
+        <div class="left-panel">
+            <div class="panel-header">CHARACTER PROFILE</div>
+            <div class="character-card">
+                <div class="character-name" id="character-name">ULTIMA</div>
+                <div class="character-image">⚡</div>
+                <div class="stats">
+                    <div class="stat">
+                        LEVEL: <span class="stat-value" id="level">12</span>
+                    </div>
+                    <div class="stat">
+                        HEALTH: <span class="stat-value" id="health">850/1000</span>
+                        <div class="progress-bar">
+                            <div class="progress health-progress" id="health-bar"></div>
+                        </div>
+                    </div>
+                    <div class="stat">
+                        ENERGY: <span class="stat-value" id="energy">700/1000</span>
+                        <div class="progress-bar">
+                            <div class="progress energy-progress" id="energy-bar"></div>
+                        </div>
+                    </div>
+                    <div class="stat">
+                        XP: <span class="stat-value" id="xp">4500/10000</span>
+                        <div class="progress-bar">
+                            <div class="progress xp-progress" id="xp-bar"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="skills">
+                    <div class="skill active" id="skill-hack">HACKING</div>
+                    <div class="skill" id="skill-combat">COMBAT</div>
+                    <div class="skill" id="skill-stealth">STEALTH</div>
+                    <div class="skill" id="skill-engineering">ENGINEERING</div>
+                </div>
+            </div>
+            
+            <div class="panel-header">INVENTORY</div>
+            <div class="character-card">
+                <div class="stats">
+                    <div class="stat">Credits: <span class="stat-value" id="credits">12,450</span></div>
+                    <div class="stat">Neural Interface: <span class="stat-value">MK III</span></div>
+                    <div class="stat">Cyberware: <span class="stat-value">87%</span></div>
+                </div>
+                <div class="skills">
+                    <div class="skill">Data Spike</div>
+                    <div class="skill">Energy Cell</div>
+                    <div class="skill">Medkit</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Center Panel - Game World -->
+        <div class="center-panel">
+            <div id="game-world">
+                <div class="map-grid"></div>
+                <!-- Game elements will be added by JavaScript -->
+            </div>
+            <div class="movement-keys">Move: WASD or Arrow Keys | Interact: E | Attack: Space</div>
+        </div>
+        
+        <!-- Right Panel - Chat & Quests -->
+        <div class="right-panel">
+            <div class="panel-header">MULTIPLAYER CHAT</div>
+            <div class="chat-container">
+                <div class="chat-messages" id="chat-messages">
+                    <div>> SYSTEM: Welcome to X12: Neon Shadows</div>
+                    <div>> SYSTEM: Use WASD or Arrow Keys to move</div>
+                    <div>> SYSTEM: Press E to interact with objects and NPCs</div>
+                    <div>> SYSTEM: Press Space to attack enemies</div>
+                </div>
+                <input type="text" class="chat-input" id="chat-input" placeholder="Type your message...">
+            </div>
+            
+            <div class="panel-header">ACTIVE QUESTS</div>
+            <div class="quest-log">
+                <div class="quest active" id="quest-main">
+                    <div class="quest-title">Main Quest: Restore Power Grid</div>
+                    <div>Connect 12 alien power nodes to stabilize the city</div>
+                    <div>Progress: <span id="main-quest-progress">4/12 nodes</span></div>
+                </div>
+                <div class="quest" id="quest-data">
+                    <div class="quest-title">Side Quest: Data Retrieval</div>
+                    <div>Hack into the corporate database</div>
+                    <div>Reward: 5,000 credits</div>
+                </div>
+                <div class="quest" id="quest-bounty">
+                    <div class="quest-title">Bounty: Rogue AI</div>
+                    <div>Eliminate the rogue AI in the server farm</div>
+                    <div>Difficulty: HIGH</div>
+                </div>
+            </div>
+            
+            <div class="controls">
+                <div class="control-btn" id="inventory-btn">INVENTORY</div>
+                <div class="control-btn" id="map-btn">MAP</div>
+                <div class="control-btn" id="skills-btn">SKILLS</div>
+                <div class="control-btn" id="settings-btn">SETTINGS</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Combat UI -->
+    <div class="combat-ui" id="combat-ui">
+        <div class="enemy-health">
+            <div class="enemy-health-bar" id="enemy-health-bar"></div>
+        </div>
+        <div class="combat-actions">
+            <div class="action-btn" id="attack-btn">ATTACK</div>
+            <div class="action-btn" id="special-btn">SPECIAL</div>
+            <div class="action-btn" id="item-btn">USE ITEM</div>
+            <div class="action-btn" id="flee-btn">FLEE</div>
+        </div>
+    </div>
+
+    <!-- Interaction Modal -->
+    <div class="modal" id="interaction-modal">
+        <div class="modal-header" id="modal-title">Interaction</div>
+        <div class="modal-content" id="modal-content">
+            You've encountered something interesting.
+        </div>
+        <div class="modal-actions">
+            <div class="control-btn" id="modal-action-1">Action 1</div>
+            <div class="control-btn" id="modal-action-2">Action 2</div>
+            <div class="control-btn" id="modal-close">Close</div>
+        </div>
+    </div>
+
+    <div class="notification" id="notification" style="display: none;">
+        <div>Notification Message</div>
+    </div>
+
+    <script>
+        // Game State
+        const gameState = {
+            player: {
+                x: 450,
+                y: 250,
+                level: 12,
+                health: 850,
+                maxHealth: 1000,
+                energy: 700,
+                maxEnergy: 1000,
+                xp: 4500,
+                maxXp: 10000,
+                credits: 12450,
+                speed: 5,
+                activeSkill: 'hack'
+            },
+            npcs: [
+                { id: 1, x: 200, y: 150, type: 'quest', name: 'Q', interaction: 'quest' },
+                { id: 2, x: 600, y: 400, type: 'vendor', name: 'V', interaction: 'shop' },
+                { id: 3, x: 300, y: 350, type: 'trainer', name: 'T', interaction: 'train' }
+            ],
+            enemies: [
+                { id: 1, x: 700, y: 200, type: 'drone', name: 'D', health: 100, maxHealth: 100, aggressive: true },
+                { id: 2, x: 150, y: 400, type: 'guard', name: 'G', health: 150, maxHealth: 150, aggressive: false },
+                { id: 3, x: 500, y: 100, type: 'drone', name: 'D', health: 100, maxHealth: 100, aggressive: true }
+            ],
+            buildings: [
+                { x: 100, y: 100, width: 150, height: 100, name: 'POWER STATION', interaction: 'enter' },
+                { x: 650, y: 300, width: 120, height: 120, name: 'DATA HUB', interaction: 'enter' },
+                { x: 300, y: 50, width: 100, height: 80, name: 'OUTPOST', interaction: 'enter' }
+            ],
+            powerNodes: [
+                { id: 1, x: 250, y: 200, active: false },
+                { id: 2, x: 400, y: 300, active: false },
+                { id: 3, x: 550, y: 150, active: false },
+                { id: 4, x: 350, y: 400, active: false }
+            ],
+            otherPlayers: [
+                { id: 1, x: 350, y: 200, name: 'S' },
+                { id: 2, x: 500, y: 300, name: 'C' },
+                { id: 3, x: 200, y: 300, name: 'N' }
+            ],
+            keys: {},
+            activeEnemy: null,
+            quests: {
+                main: { completed: 4, total: 12, active: true },
+                data: { completed: 0, total: 1, active: false },
+                bounty: { completed: 0, total: 3, active: false }
+            }
+        };
+
+        // Initialize the game world
+        function initGameWorld() {
+            const gameWorld = document.getElementById('game-world');
+            
+            // Create buildings
+            gameState.buildings.forEach(building => {
+                const buildingEl = document.createElement('div');
+                buildingEl.className = 'building';
+                buildingEl.style.left = `${building.x}px`;
+                buildingEl.style.top = `${building.y}px`;
+                buildingEl.style.width = `${building.width}px`;
+                buildingEl.style.height = `${building.height}px`;
+                buildingEl.textContent = building.name;
+                buildingEl.setAttribute('data-type', 'building');
+                buildingEl.setAttribute('data-interaction', building.interaction);
+                gameWorld.appendChild(buildingEl);
+            });
+            
+            // Create power nodes
+            gameState.powerNodes.forEach(node => {
+                const nodeEl = document.createElement('div');
+                nodeEl.className = `power-node ${node.active ? 'active' : ''}`;
+                nodeEl.style.left = `${node.x}px`;
+                nodeEl.style.top = `${node.y}px`;
+                nodeEl.setAttribute('data-type', 'power-node');
+                nodeEl.setAttribute('data-id', node.id);
+                gameWorld.appendChild(nodeEl);
+            });
+            
+            // Create NPCs
+            gameState.npcs.forEach(npc => {
+                const npcEl = document.createElement('div');
+                npcEl.className = `npc ${npc.type === 'quest' ? 'quest-giver' : ''}`;
+                npcEl.style.left = `${npc.x}px`;
+                npcEl.style.top = `${npc.y}px`;
+                npcEl.textContent = npc.name;
+                npcEl.setAttribute('data-type', 'npc');
+                npcEl.setAttribute('data-interaction', npc.interaction);
+                gameWorld.appendChild(npcEl);
+            });
+            
+            // Create enemies
+            gameState.enemies.forEach(enemy => {
+                const enemyEl = document.createElement('div');
+                enemyEl.className = `enemy ${enemy.aggressive ? 'aggressive' : ''}`;
+                enemyEl.style.left = `${enemy.x}px`;
+                enemyEl.style.top = `${enemy.y}px`;
+                enemyEl.textContent = enemy.name;
+                enemyEl.setAttribute('data-type', 'enemy');
+                enemyEl.setAttribute('data-id', enemy.id);
+                gameWorld.appendChild(enemyEl);
+            });
+            
+            // Create other players
+            gameState.otherPlayers.forEach(player => {
+                const playerEl = document.createElement('div');
+                playerEl.className = 'player';
+                playerEl.style.left = `${player.x}px`;
+                playerEl.style.top = `${player.y}px`;
+                playerEl.textContent = player.name;
+                gameWorld.appendChild(playerEl);
+            });
+            
+            // Create main player
+            const playerEl = document.createElement('div');
+            playerEl.className = 'player';
+            playerEl.id = 'main-player';
+            playerEl.style.left = `${gameState.player.x}px`;
+            playerEl.style.top = `${gameState.player.y}px`;
+            playerEl.textContent = 'U';
+            gameWorld.appendChild(playerEl);
+        }
+
+        // Handle keyboard controls
+        function setupControls() {
+            document.addEventListener('keydown', function(e) {
+                gameState.keys[e.key.toLowerCase()] = true;
+                
+                // Handle interaction key
+                if (e.key === 'e' || e.key === 'E') {
+                    checkInteractions();
+                }
+                
+                // Handle attack key
+                if (e.key === ' ' || e.key === 'Spacebar') {
+                    if (gameState.activeEnemy) {
+                        attackEnemy();
+                    } else {
+                        checkEnemyProximity();
+                    }
+                    e.preventDefault();
+                }
+            });
+            
+            document.addEventListener('keyup', function(e) {
+                gameState.keys[e.key.toLowerCase()] = false;
+            });
+            
+            // Game loop for movement
+            function gameLoop() {
+                movePlayer();
+                updateUI();
+                requestAnimationFrame(gameLoop);
+            }
+            
+            gameLoop();
+        }
+
+        // Move player based on keyboard input
+        function movePlayer() {
+            if (!gameState.activeEnemy) { // Can't move during combat
+                let dx = 0, dy = 0;
+                
+                if (gameState.keys['w'] || gameState.keys['arrowup']) dy -= gameState.player.speed;
+                if (gameState.keys['s'] || gameState.keys['arrowdown']) dy += gameState.player.speed;
+                if (gameState.keys['a'] || gameState.keys['arrowleft']) dx -= gameState.player.speed;
+                if (gameState.keys['d'] || gameState.keys['arrowright']) dx += gameState.player.speed;
+                
+                // Update player position
+                gameState.player.x = Math.max(20, Math.min(880, gameState.player.x + dx));
+                gameState.player.y = Math.max(20, Math.min(480, gameState.player.y + dy));
+                
+                // Update player element
+                const playerEl = document.getElementById('main-player');
+                playerEl.style.left = `${gameState.player.x}px`;
+                playerEl.style.top = `${gameState.player.y}px`;
+                
+                // Move other players randomly (simulating multiplayer)
+                gameState.otherPlayers.forEach(player => {
+                    if (Math.random() > 0.98) {
+                        player.x += (Math.random() * 40 - 20);
+                        player.y += (Math.random() * 40 - 20);
+                        
+                        // Keep players in bounds
+                        player.x = Math.max(20, Math.min(880, player.x));
+                        player.y = Math.max(20, Math.min(480, player.y));
+                    }
+                });
+                
+                // Update other player elements
+                document.querySelectorAll('.player:not(#main-player)').forEach((el, index) => {
+                    if (gameState.otherPlayers[index]) {
+                        el.style.left = `${gameState.otherPlayers[index].x}px`;
+                        el.style.top = `${gameState.otherPlayers[index].y}px`;
+                    }
+                });
+            }
+        }
+
+        // Check for interactions with objects
+        function checkInteractions() {
+            // Check power node interactions
+            gameState.powerNodes.forEach(node => {
+                const distance = Math.sqrt(Math.pow(node.x - gameState.player.x, 2) + Math.pow(node.y - gameState.player.y, 2));
+                if (distance < 60 && !node.active) {
+                    activatePowerNode(node.id);
+                    return;
+                }
+            });
+            
+            // Check NPC interactions
+            gameState.npcs.forEach(npc => {
+                const distance = Math.sqrt(Math.pow(npc.x - gameState.player.x, 2) + Math.pow(npc.y - gameState.player.y, 2));
+                if (distance < 60) {
+                    interactWithNPC(npc);
+                    return;
+                }
+            });
+            
+            // Check building interactions
+            gameState.buildings.forEach(building => {
+                const buildingCenterX = building.x + building.width/2;
+                const buildingCenterY = building.y + building.height/2;
+                const distance = Math.sqrt(Math.pow(buildingCenterX - gameState.player.x, 2) + Math.pow(buildingCenterY - gameState.player.y, 2));
+                
+                if (distance < 100) {
+                    interactWithBuilding(building);
+                    return;
+                }
+            });
+        }
+
+        // Check for enemy proximity
+        function checkEnemyProximity() {
+            gameState.enemies.forEach(enemy => {
+                const distance = Math.sqrt(Math.pow(enemy.x - gameState.player.x, 2) + Math.pow(enemy.y - gameState.player.y, 2));
+                if (distance < 80) {
+                    startCombat(enemy);
+                    return;
+                }
+            });
+        }
+
+        // Activate a power node
+        function activatePowerNode(nodeId) {
+            const node = gameState.powerNodes.find(n => n.id === nodeId);
+            if (node && !node.active) {
+                node.active = true;
+                gameState.quests.main.completed++;
+                
+                // Update node visual
+                const nodeEl = document.querySelector(`.power-node[data-id="${nodeId}"]`);
+                nodeEl.classList.add('active');
+                
+                // Update quest progress
+                document.getElementById('main-quest-progress').textContent = 
+                    `${gameState.quests.main.completed}/${gameState.quests.main.total} nodes`;
+                
+                // Reward player
+                gameState.player.xp += 100;
+                gameState.player.credits += 500;
+                
+                showNotification(`Power Node ${nodeId} activated! +100 XP, +500 credits`);
+                addChatMessage(`ULTIMA activated Power Node ${nodeId}`);
+                
+                // Check if main quest is complete
+                if (gameState.quests.main.completed >= gameState.quests.main.total) {
+                    showNotification("Main quest complete! The power grid is restored!");
+                    addChatMessage("SYSTEM: The X12 power grid has been stabilized!");
+                }
+            }
+        }
+
+        // Interact with an NPC
+        function interactWithNPC(npc) {
+            showNotification(`Interacting with ${npc.type} NPC`);
+            
+            // Open interaction modal
+            const modal = document.getElementById('interaction-modal');
+            const title = document.getElementById('modal-title');
+            const content = document.getElementById('modal-content');
+            const action1 = document.getElementById('modal-action-1');
+            const action2 = document.getElementById('modal-action-2');
+            
+            title.textContent = `${npc.type.toUpperCase()} INTERACTION`;
+            
+            switch(npc.interaction) {
+                case 'quest':
+                    content.textContent = "I have a task for you. Are you interested?";
+                    action1.textContent = "Accept Quest";
+                    action2.textContent = "Decline";
+                    
+                    action1.onclick = function() {
+                        if (!gameState.quests.data.active) {
+                            gameState.quests.data.active = true;
+                            document.getElementById('quest-data').classList.add('active');
+                            showNotification("New quest accepted: Data Retrieval");
+                        }
+                        modal.style.display = 'none';
+                    };
+                    break;
+                    
+                case 'shop':
+                    content.textContent = "Welcome to my shop. What would you like to buy?";
+                    action1.textContent = "Buy Medkit (500 credits)";
+                    action2.textContent = "Buy Energy Cell (300 credits)";
+                    
+                    action1.onclick = function() {
+                        if (gameState.player.credits >= 500) {
+                            gameState.player.credits -= 500;
+                            showNotification("Medkit purchased!");
+                            addChatMessage("ULTIMA purchased a Medkit");
+                        } else {
+                            showNotification("Not enough credits!");
+                        }
+                        modal.style.display = 'none';
+                    };
+                    
+                    action2.onclick = function() {
+                        if (gameState.player.credits >= 300) {
+                            gameState.player.credits -= 300;
+                            gameState.player.energy = Math.min(gameState.player.maxEnergy, gameState.player.energy + 200);
+                            showNotification("Energy Cell purchased and used!");
+                            addChatMessage("ULTIMA purchased an Energy Cell");
+                        } else {
+                            showNotification("Not enough credits!");
+                        }
+                        modal.style.display = 'none';
+                    };
+                    break;
+                    
+                case 'train':
+                    content.textContent = "I can train your skills. Which skill would you like to improve?";
+                    action1.textContent = "Train Hacking (1000 credits)";
+                    action2.textContent = "Train Combat (1000 credits)";
+                    
+                    action1.onclick = function() {
+                        if (gameState.player.credits >= 1000) {
+                            gameState.player.credits -= 1000;
+                            showNotification("Hacking skill improved!");
+                            addChatMessage("ULTIMA trained their Hacking skill");
+                        } else {
+                            showNotification("Not enough credits!");
+                        }
+                        modal.style.display = 'none';
+                    };
+                    
+                    action2.onclick = function() {
+                        if (gameState.player.credits >= 1000) {
+                            gameState.player.credits -= 1000;
+                            showNotification("Combat skill improved!");
+                            addChatMessage("ULTIMA trained their Combat skill");
+                        } else {
+                            showNotification("Not enough credits!");
+                        }
+                        modal.style.display = 'none';
+                    };
+                    break;
+            }
+            
+            action2.onclick = function() {
+                modal.style.display = 'none';
+            };
+            
+            document.getElementById('modal-close').onclick = function() {
+                modal.style.display = 'none';
+            };
+            
+            modal.style.display = 'block';
+        }
+
+        // Interact with a building
+        function interactWithBuilding(building) {
+            showNotification(`Entering ${building.name}`);
+            addChatMessage(`ULTIMA entered ${building.name}`);
+            
+            // In a full game, this would load a new area
+            // For now, we'll just show a notification
+        }
+
+        // Start combat with an enemy
+        function startCombat(enemy) {
+            gameState.activeEnemy = enemy;
+            const combatUI = document.getElementById('combat-ui');
+            const enemyHealthBar = document.getElementById('enemy-health-bar');
+            
+            // Update enemy health bar
+            enemyHealthBar.style.width = `${(enemy.health / enemy.maxHealth) * 100}%`;
+            
+            // Show combat UI
+            combatUI.style.display = 'block';
+            
+            showNotification(`Combat started with ${enemy.type}!`);
+            addChatMessage(`ULTIMA is in combat with a ${enemy.type}`);
+            
+            // Set up combat actions
+            document.getElementById('attack-btn').onclick = attackEnemy;
+            document.getElementById('flee-btn').onclick = fleeCombat;
+        }
+
+        // Attack the current enemy
+        function attackEnemy() {
+            if (!gameState.activeEnemy) return;
+            
+            const enemy = gameState.activeEnemy;
+            const enemyHealthBar = document.getElementById('enemy-health-bar');
+            
+            // Calculate damage based on player level and skill
+            const damage = 20 + (gameState.player.level * 2);
+            enemy.health = Math.max(0, enemy.health - damage);
+            
+            // Update enemy health bar
+            enemyHealthBar.style.width = `${(enemy.health / enemy.maxHealth) * 100}%`;
+            
+            // Check if enemy is defeated
+            if (enemy.health <= 0) {
+                endCombat(true);
+                return;
+            }
+            
+            // Enemy counterattack
+            setTimeout(() => {
+                const enemyDamage = 10 + Math.floor(Math.random() * 10);
+                gameState.player.health = Math.max(0, gameState.player.health - enemyDamage);
+                
+                showNotification(`Enemy counterattacks for ${enemyDamage} damage!`);
+                
+                // Check if player is defeated
+                if (gameState.player.health <= 0) {
+                    endCombat(false);
+                }
+            }, 500);
+        }
+
+        // Flee from combat
+        function fleeCombat() {
+            endCombat(false);
+            showNotification("You fled from combat!");
+            addChatMessage("ULTIMA fled from combat");
+        }
+
+        // End combat
+        function endCombat(victory) {
+            const combatUI = document.getElementById('combat-ui');
+            combatUI.style.display = 'none';
+            
+            if (victory) {
+                // Reward player
+                gameState.player.xp += 50;
+                gameState.player.credits += 200;
+                
+                // Remove enemy from game
+                const enemyIndex = gameState.enemies.findIndex(e => e.id === gameState.activeEnemy.id);
+                if (enemyIndex !== -1) {
+                    gameState.enemies.splice(enemyIndex, 1);
+                    document.querySelector(`.enemy[data-id="${gameState.activeEnemy.id}"]`).remove();
+                }
+                
+                showNotification("Enemy defeated! +50 XP, +200 credits");
+                addChatMessage("ULTIMA defeated an enemy");
+                
+                // Update bounty quest if active
+                if (gameState.quests.bounty.active) {
+                    gameState.quests.bounty.completed++;
+                    if (gameState.quests.bounty.completed >= gameState.quests.bounty.total) {
+                        showNotification("Bounty quest complete! Return to the quest giver.");
+                        gameState.player.credits += 2000;
+                    }
+                }
+            }
+            
+            gameState.activeEnemy = null;
+        }
+
+        // Update UI with current stats
+        function updateUI() {
+            document.getElementById('level').textContent = gameState.player.level;
+            document.getElementById('health').textContent = `${gameState.player.health}/${gameState.player.maxHealth}`;
+            document.getElementById('energy').textContent = `${gameState.player.energy}/${gameState.player.maxEnergy}`;
+            document.getElementById('xp').textContent = `${gameState.player.xp}/${gameState.player.maxXp}`;
+            document.getElementById('credits').textContent = gameState.player.credits.toLocaleString();
+            
+            // Update progress bars
+            document.getElementById('health-bar').style.width = `${(gameState.player.health / gameState.player.maxHealth) * 100}%`;
+            document.getElementById('energy-bar').style.width = `${(gameState.player.energy / gameState.player.maxEnergy) * 100}%`;
+            document.getElementById('xp-bar').style.width = `${(gameState.player.xp / gameState.player.maxXp) * 100}%`;
+            
+            // Check for level up
+            if (gameState.player.xp >= gameState.player.maxXp) {
+                gameState.player.level++;
+                gameState.player.xp = 0;
+                gameState.player.maxXp = gameState.player.level * 1000;
+                gameState.player.maxHealth += 50;
+                gameState.player.health = gameState.player.maxHealth;
+                gameState.player.maxEnergy += 50;
+                gameState.player.energy = gameState.player.maxEnergy;
+                
+                showNotification(`Level up! You are now level ${gameState.player.level}!`);
+                addChatMessage(`ULTIMA reached level ${gameState.player.level}`);
+            }
+        }
+
+        // Add message to chat
+        function addChatMessage(message) {
+            const chatMessages = document.getElementById('chat-messages');
+            chatMessages.innerHTML += `<div>${message}</div>`;
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // Show notification
+        function showNotification(message) {
+            const notification = document.getElementById('notification');
+            notification.innerHTML = `<div>${message}</div>`;
+            notification.style.display = 'block';
+            
+            setTimeout(() => {
+                notification.style.display = 'none';
+            }, 3000);
+        }
+
+        // Chat functionality
+        document.getElementById('chat-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                const message = this.value;
+                if (message.trim() !== '') {
+                    addChatMessage(`> ULTIMA: ${message}`);
+                    this.value = '';
+                    
+                    // Simulate other players responding
+                    if (message.toLowerCase().includes('help')) {
+                        setTimeout(() => {
+                            addChatMessage(`> CYBER_KITTEN: I can assist with that!`);
+                        }, 1000);
+                    }
+                    
+                    if (message.toLowerCase().includes('power')) {
+                        setTimeout(() => {
+                            addChatMessage(`> SHADOW_WALKER: The grid needs stabilization. Find the nodes!`);
+                        }, 1500);
+                    }
+                }
+            }
+        });
+
+        // Skill selection
+        document.querySelectorAll('.skill').forEach(skill => {
+            skill.addEventListener('click', function() {
+                document.querySelectorAll('.skill').forEach(s => s.classList.remove('active'));
+                this.classList.add('active');
+                gameState.player.activeSkill = this.id.replace('skill-', '');
+                showNotification(`Active skill changed to ${this.textContent}`);
+            });
+        });
+
+        // Control button functionality
+        document.getElementById('inventory-btn').addEventListener('click', function() {
+            showNotification('Inventory accessed. You have 3 items.');
+        });
+
+        document.getElementById('map-btn').addEventListener('click', function() {
+            showNotification('City map displayed. 3 points of interest marked.');
+        });
+
+        document.getElementById('skills-btn').addEventListener('click', function() {
+            showNotification('Skills menu opened. Hacking is your active skill.');
+        });
+
+        document.getElementById('settings-btn').addEventListener('click', function() {
+            showNotification('Settings menu opened.');
+        });
+
+        // Quest clicking
+        document.querySelectorAll('.quest').forEach(quest => {
+            quest.addEventListener('click', function() {
+                if (this.id === 'quest-data' && !gameState.quests.data.active) {
+                    gameState.quests.data.active = true;
+                    this.classList.add('active');
+                    showNotification('Data Retrieval quest activated!');
+                }
+                
+                if (this.id === 'quest-bounty' && !gameState.quests.bounty.active) {
+                    gameState.quests.bounty.active = true;
+                    this.classList.add('active');
+                    showNotification('Bounty quest activated! Defeat 3 enemies.');
+                }
+            });
+        });
+
+        // Initialize the game
+        window.onload = function() {
+            initGameWorld();
+            setupControls();
+            updateUI();
+            
+            // Simulate game events
+            setInterval(() => {
+                // Randomly move enemies
+                gameState.enemies.forEach(enemy => {
+                    if (Math.random() > 0.95 && !gameState.activeEnemy) {
+                        enemy.x += (Math.random() * 40 - 20);
+                        enemy.y += (Math.random() * 40 - 20);
+                        
+                        // Keep enemies in bounds
+                        enemy.x = Math.max(20, Math.min(880, enemy.x));
+                        enemy.y = Math.max(20, Math.min(480, enemy.y));
+                        
+                        // Update enemy element
+                        const enemyEl = document.querySelector(`.enemy[data-id="${enemy.id}"]`);
+                        if (enemyEl) {
+                            enemyEl.style.left = `${enemy.x}px`;
+                            enemyEl.style.top = `${enemy.y}px`;
+                        }
+                    }
+                });
+            }, 1000);
+        };
+    </script>
+</body>
+</html>
